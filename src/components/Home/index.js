@@ -16,6 +16,10 @@ class Home extends Component {
     this.fetchData()
   }
 
+  componentWillUnmount() {
+    this.request?.abort()
+  }
+
   retrybtn = () => {
     this.fetchData()
   }
@@ -41,22 +45,18 @@ class Home extends Component {
   )
 
   fetchData = async () => {
-    this.setState({
-      apiStatus: apiStatusConstants.inProgress,
-    })
-    const ApiCall = await fetch('https://apis.ccbp.in/te/courses')
-    if (ApiCall.ok) {
-      const response = await ApiCall.json()
-      const object = response.courses.map(arr => ({
-        id: arr.id,
-        name: arr.name,
-        logoURL: arr.logo_url,
-      }))
-      this.setState({courses: object, apiStatus: apiStatusConstants.success})
-    } else {
-      this.setState({
-        apiStatus: apiStatusConstants.failure,
-      })
+    this.request?.abort()
+    this.request = new AbortController()
+    const {signal} = this.request
+    this.setState({apiStatus: apiStatusConstants.inProgress})
+    try {
+      const response = await fetch('https://apis.ccbp.in/te/courses', {signal})
+      if (!response.ok) throw new Error('Course request failed')
+      const {courses} = await response.json()
+      const result = courses.map(({id, name, logo_url: logoURL}) => ({id, name, logoURL}))
+      if (!signal.aborted) this.setState({courses: result, apiStatus: apiStatusConstants.success})
+    } catch {
+      if (!signal.aborted) this.setState({apiStatus: apiStatusConstants.failure})
     }
   }
 

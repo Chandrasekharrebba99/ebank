@@ -16,6 +16,16 @@ class InfoCard extends Component {
     this.fetchData()
   }
 
+  componentDidUpdate(previousProps) {
+    if (previousProps.match.params.id !== this.props.match.params.id) {
+      this.fetchData()
+    }
+  }
+
+  componentWillUnmount() {
+    this.request?.abort()
+  }
+
   retrybtn = () => {
     this.fetchData()
   }
@@ -41,33 +51,20 @@ class InfoCard extends Component {
   )
 
   fetchData = async () => {
-    const {match} = this.props
-    const {params} = match
-    const {id} = params
-
-    this.setState({
-      apiStatus: apiStatusConstants.inProgress,
-    })
-
-    const Url = `https://apis.ccbp.in/te/courses/${id}`
-    const response = await fetch(Url)
-    if (response.ok) {
-      const data = await response.json()
-      const Alldata = data.course_details
-      const newData = {
-        id: Alldata.id,
-        name: Alldata.name,
-        imageUrl: Alldata.image_url,
-        description: Alldata.description,
+    this.request?.abort()
+    this.request = new AbortController()
+    const {signal} = this.request
+    this.setState({apiStatus: apiStatusConstants.inProgress})
+    try {
+      const response = await fetch(`https://apis.ccbp.in/te/courses/${encodeURIComponent(this.props.match.params.id)}`, {signal})
+      if (!response.ok) throw new Error('Course request failed')
+      const {course_details: details} = await response.json()
+      const {id, name, image_url: imageUrl, description} = details
+      if (!signal.aborted) {
+        this.setState({courseDetails: {id, name, imageUrl, description}, apiStatus: apiStatusConstants.success})
       }
-      this.setState({
-        courseDetails: newData,
-        apiStatus: apiStatusConstants.success,
-      })
-    } else {
-      this.setState({
-        apiStatus: apiStatusConstants.failure,
-      })
+    } catch {
+      if (!signal.aborted) this.setState({apiStatus: apiStatusConstants.failure})
     }
   }
 
@@ -99,7 +96,7 @@ class InfoCard extends Component {
 
   render() {
     return (
-      <di>
+      <div>
         <div>
           <Link to="/">
             <img
@@ -109,7 +106,7 @@ class InfoCard extends Component {
           </Link>
         </div>
         {this.renderProductDetails()}
-      </di>
+      </div>
     )
   }
 }
