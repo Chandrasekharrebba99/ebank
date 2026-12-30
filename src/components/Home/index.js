@@ -1,6 +1,7 @@
 import {Component} from 'react'
 import Loader from 'react-loader-spinner'
 import {Link} from 'react-router-dom'
+import {filterCourses} from '../../utils/courses.mjs'
 
 const apiStatusConstants = {
   initial: 'INITIAL',
@@ -10,7 +11,7 @@ const apiStatusConstants = {
 }
 
 class Home extends Component {
-  state = {courses: [], apiStatus: apiStatusConstants.initial}
+  state = {courses: [], apiStatus: apiStatusConstants.initial, search: "", sort: "default"}
 
   componentDidMount() {
     this.fetchData()
@@ -76,7 +77,8 @@ class Home extends Component {
   }
 
   renderSuccessView = () => {
-    const {courses} = this.state
+    const {courses, search, sort} = this.state
+    const visible = filterCourses(courses, search, sort)
     return (
       <div>
         <div>
@@ -88,8 +90,17 @@ class Home extends Component {
           </Link>
         </div>
         <h1>Courses</h1>
+        <label htmlFor="course-search">Search courses</label>
+        <input id="course-search" type="search" value={search}
+          onChange={event => this.setState({search: event.target.value})} />
+        <label htmlFor="course-sort">Sort courses</label>
+        <select id="course-sort" value={sort} onChange={event => this.setState({sort: event.target.value})}>
+          <option value="default">Default</option>
+          <option value="name">Name</option>
+        </select>
+        {visible.length === 0 && <p role="status">No matching courses.</p>}
         <ul>
-          {courses.map(arr => (
+          {visible.map(arr => (
             <Link to={`/courses/${arr.id}`} key={arr.id}>
               <li key={arr.id}>
                 <img src={arr.logoURL} alt={arr.name} />
